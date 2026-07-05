@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber-Calc with Live History</title>
+    <style>
+        :root {
+            --bg-color: #0d0e15;
+            --calc-bg: #1a1c28;
+            --screen-bg: #0f111a;
+            --text-glow: #00ffcc;
+            --text-dim: #00aa88;
+            --btn-bg: #222533;
+            --btn-hover: #2d3145;
+            --op-color: #ff0055;
+            --eq-color: #ff9900;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Courier New', Courier, monospace;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        /* Calculator Container */
+        .calculator {
+            background: var(--calc-bg);
+            width: 360px;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 
+                        0 0 2px var(--text-glow);
+            border: 1px solid #2d3145;
+        }
+
+        /* Unique Feature: History Tape */
+        .history-tape {
+            background: var(--screen-bg);
+            height: 40px;
+            font-size: 0.9rem;
+            color: var(--text-dim);
+            text-align: right;
+            padding: 5px 10px;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            border-bottom: 1px dashed #2d3145;
+            border-radius: 8px 8px 0 0;
+            opacity: 0.7;
+        }
+
+        /* Display Screen */
+        .screen {
+            background: var(--screen-bg);
+            padding: 15px;
+            text-align: right;
+            border-radius: 0 0 8px 8px;
+            margin-bottom: 20px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+            border: 1px solid #2d3145;
+            border-top: none;
+        }
+
+        #input-display {
+            font-size: 1.2rem;
+            color: #888;
+            min-height: 24px;
+            word-wrap: break-word;
+        }
+
+        #result-display {
+            font-size: 2.5rem;
+            color: var(--text-glow);
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(0, 255, 204, 0.5);
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        /* Buttons Grid */
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        button {
+            background: var(--btn-bg);
+            border: none;
+            padding: 18px;
+            font-size: 1.3rem;
+            color: #fff;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            box-shadow: 0 4px 0px #0f111a;
+        }
+
+        button:hover {
+            background: var(--btn-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0px #0f111a;
+        }
+
+        button:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0px #0f111a;
+        }
+
+        /* Special Button Styles */
+        button.operator {
+            color: var(--op-color);
+            font-weight: bold;
+        }
+
+        button.clear {
+            color: #ff3333;
+        }
+
+        button.equals {
+            background: var(--eq-color);
+            color: #000;
+            font-weight: bold;
+            grid-column: span 2;
+            box-shadow: 0 4px 0px #995c00;
+        }
+
+        button.equals:hover {
+            background: #ffaa22;
+            box-shadow: 0 6px 0px #995c00;
+        }
+        
+        button.equals:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0px #995c00;
+        }
+
+        /* Keyboard active state simulation */
+        button.key-active {
+            background: var(--text-glow) !important;
+            color: #000 !important;
+            transform: translateY(4px);
+            box-shadow: 0 0px 0px #0f111a;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator">
+        <!-- Unique Feature: Live Tape -->
+        <div class="history-tape" id="history-tape">Tape: Standby</div>
+        
+        <!-- Display Screen -->
+        <div class="screen">
+            <div id="input-display"></div>
+            <div id="result-display">0</div>
+        </div>
+
+        <!-- Buttons Matrix -->
+        <div class="buttons">
+            <button class="clear" data-key="Escape">C</button>
+            <button class="clear" data-key="Backspace">⌫</button>
+            <button class="operator" data-key="%">%</button>
+            <button class="operator" data-key="/">/</button>
+
+            <button data-key="7">7</button>
+            <button data-key="8">8</button>
+            <button data-key="9">9</button>
+            <button class="operator" data-key="*">*</button>
+
+            <button data-key="4">4</button>
+            <button data-key="5">5</button>
+            <button data-key="6">6</button>
+            <button class="operator" data-key="-">-</button>
+
+            <button data-key="1">1</button>
+            <button data-key="2">2</button>
+            <button data-key="3">3</button>
+            <button class="operator" data-key="+">+</button>
+
+            <button data-key="0">0</button>
+            <button data-key=".">.</button>
+            <button class="equals" data-key="Enter">=</button>
+        </div>
+    </div>
+
+    <script>
+        const inputDisplay = document.getElementById('input-display');
+        const resultDisplay = document.getElementById('result-display');
+        const historyTape = document.getElementById('history-tape');
+        const buttons = document.querySelectorAll('button');
+
+        let currentInput = '';
+        let liveResultCalculated = false;
+
+        // Main Core Logic
+        buttons.forEach(button => {
+            button.addEventListener('click', () => handleInput(button.getAttribute('data-key')));
+        });
+
+        // Bonus: Keyboard Support
+        window.addEventListener('keydown', (e) => {
+            let key = e.key;
+            if (key === '*') key = '*'; 
+            
+            // Find matching button and animate it
+            const btn = document.querySelector(`button[data-key="${key}"]`);
+            if (btn) {
+                btn.classList.add('key-active');
+                setTimeout(() => btn.classList.remove('key-active'), 100);
+                handleInput(key);
+            }
+        });
+
+        function handleInput(key) {
+            if (key === 'Escape') {
+                // Clear Screen
+                currentInput = '';
+                inputDisplay.innerText = '';
+                resultDisplay.innerText = '0';
+            } 
+            else if (key === 'Backspace') {
+                // Delete Last Character
+                currentInput = currentInput.slice(0, -1);
+                inputDisplay.innerText = currentInput;
+                calculateLive();
+            } 
+            else if (key === 'Enter' || key === '=') {
+                // Final Evaluation
+                if (currentInput) {
+                    try {
+                        let finalResult = eval(currentInput);
+                        // Update History Tape (Unique Feature)
+                        historyTape.innerText = `${currentInput} = ${finalResult}`;
+                        
+                        resultDisplay.innerText = finalResult;
+                        currentInput = finalResult.toString();
+                        inputDisplay.innerText = '';
+                        liveResultCalculated = true;
+                    } catch (error) {
+                        resultDisplay.innerText = 'Error';
+                    }
+                }
+            } 
+            else {
+                // Normal Inputs (Numbers & Operators)
+                if (liveResultCalculated && !['+', '-', '*', '/', '%'].includes(key)) {
+                    currentInput = ''; // New calculation starts if number pressed after '='
+                }
+                liveResultCalculated = false;
+
+                // Prevent multiple operators together
+                if (['+', '-', '*', '/', '%'].includes(key) && ['+', '-', '*', '/', '%'].includes(currentInput.slice(-1))) {
+                    currentInput = currentInput.slice(0, -1); // Replace old operator
+                }
+
+                currentInput += key;
+                inputDisplay.innerText = currentInput;
+                calculateLive();
+            }
+        }
+
+        // Real-Time Calculation Display
+        function calculateLive() {
+            if (currentInput === '') {
+                resultDisplay.innerText = '0';
+                return;
+            }
+            
+            // Agar aakhri character operator hai toh ignore karke live check karega
+            let cleanInput = currentInput;
+            if (['+', '-', '*', '/', '%'].includes(currentInput.slice(-1))) {
+                cleanInput = currentInput.slice(0, -1);
+            }
+
+            try {
+                if(cleanInput) {
+                    let res = eval(cleanInput);
+                    resultDisplay.innerText = res;
+                }
+            } catch (e) {
+                // Do nothing during live typing errors
+            }
+        }
+    </script>
+</body>
+</html>
